@@ -35,6 +35,8 @@ export function useAuth({
     const currentUser = ref(initialUser);
     const originalUser = ref(null);
     const registerError = ref('');
+    const prelinkedGoogleUser = ref(null);
+    const isPrelinkingGoogle = ref(false);
 
     // --- Real-time Security & Account Sync Gatekeeper ---
     let userSecurityUnsub = null;
@@ -276,6 +278,43 @@ export function useAuth({
         }
     };
 
+    const prelinkGoogleForRegister = async () => {
+        if (isPrelinkingGoogle.value) return;
+        registerError.value = '';
+        isPrelinkingGoogle.value = true;
+        try {
+            const googleUser = await db.loginWithGoogle();
+            const email = (googleUser?.email || '').toLowerCase().trim();
+            if (!email) throw new Error('Could not read Google email address.');
+
+            const existing = await db.getUserByEmail(email);
+            if (existing) {
+                if (existing.role === 'ro') {
+                    registerError.value = `This account (${email}) is already registered as a Relationship Officer (RO). Please go back and Sign In directly.`;
+                } else {
+                    registerError.value = `This account (${email}) is already registered (${existing.role?.toUpperCase()}). Please Sign In instead.`;
+                }
+                return;
+            }
+
+            prelinkedGoogleUser.value = googleUser;
+            if (!registerForm.value.name?.trim() && googleUser.displayName) {
+                registerForm.value.name = googleUser.displayName.trim();
+            }
+        } catch (error) {
+            if (error.code === 'auth/popup-closed-by-user' || error.message?.includes('popup-closed')) {
+                return;
+            }
+            registerError.value = error.message || 'Could not connect Google account.';
+        } finally {
+            isPrelinkingGoogle.value = false;
+        }
+    };
+
+    const clearPrelinkedGoogle = () => {
+        prelinkedGoogleUser.value = null;
+    };
+
     const registerSM = async () => {
         if (isRegistering.value) return;
         registerError.value = '';
@@ -286,7 +325,7 @@ export function useAuth({
             const dseBrand = registerForm.value.showroomBrand?.trim() || 'Maruti Suzuki Arena';
             const dseDealership = registerForm.value.dealershipName?.trim();
             const dseName = registerForm.value.name?.trim();
-            const dseCode = registerForm.value.employeeCode?.trim();
+            const dseCode = (registerForm.value.employeeCode || '').trim();
             const dseCity = registerForm.value.region?.trim();
             const dsePhone = registerForm.value.phone?.trim() || '';
 
@@ -296,10 +335,6 @@ export function useAuth({
             }
             if (!dseName) {
                 registerError.value = 'Sales Consultant Full Name is mandatory.';
-                return;
-            }
-            if (!dseCode) {
-                registerError.value = 'Official Staff / Employee ID is mandatory.';
                 return;
             }
             if (!dseCity) {
@@ -312,9 +347,9 @@ export function useAuth({
             }
 
             isRegistering.value = true;
-            registerStage.value = 'selecting';
+            registerStage.value = prelinkedGoogleUser.value ? 'setting_up' : 'selecting';
             try {
-                const googleUser = await db.loginWithGoogle();
+                const googleUser = prelinkedGoogleUser.value || await db.loginWithGoogle();
                 registerStage.value = 'setting_up';
                 const email = googleUser.email.toLowerCase();
 
@@ -457,9 +492,9 @@ export function useAuth({
         const wsName = smBank === 'Axis Bank' ? `${smRegion} Hub` : `${smBank} - ${smRegion} Hub`;
 
         isRegistering.value = true;
-        registerStage.value = 'selecting';
+        registerStage.value = prelinkedGoogleUser.value ? 'setting_up' : 'selecting';
         try {
-            const googleUser = await db.loginWithGoogle();
+            const googleUser = prelinkedGoogleUser.value || await db.loginWithGoogle();
             registerStage.value = 'setting_up';
             const email = googleUser.email.toLowerCase();
 
@@ -712,6 +747,16 @@ export function useAuth({
             if (error.code === 'auth/popup-closed-by-user' || error.message?.includes('popup-closed')) {
                 return;
             }
+            if (error.code === 'auth/popup-blocked' || error.code === 'auth/cancelled-popup-request') {
+                loginStage.value = 'redirecting';
+                try {
+                    await db.loginWithRedirect();
+                    return;
+                } catch (redirErr) {
+                    loginError.value = redirErr.message || 'Popup was blocked. Please try Direct Sign-In below.';
+                    return;
+                }
+            }
             loginError.value = error.message || 'Login failed. Please try again.';
         } finally {
             isLoggingIn.value = false;
@@ -787,6 +832,10 @@ export function useAuth({
         // Registration helpers & options
         selectRegisterRole,
         registerError,
+        prelinkedGoogleUser,
+        isPrelinkingGoogle,
+        prelinkGoogleForRegister,
+        clearPrelinkedGoogle,
         bankOptions,
         divisionOptions,
 

@@ -617,27 +617,34 @@
                         <!-- Sign In Header -->
                         <div class="space-y-1.5 animate-fade-in">
                             <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                                Bank Officer Sign In
+                                Sign In to SalesLink
                             </h2>
                             <p class="text-xs sm:text-sm text-slate-500">
-                                Retail loan pipeline, branch radar & daily EOD tracking for RO, SM, ASM & ZSM.
+                                For RO, SM, ASM, ZSM & Showroom DSE Partners.
                             </p>
                         </div>
 
                         <!-- Login Error Alert -->
                         <div v-if="loginError" class="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium rounded-2xl flex items-start gap-2.5">
                             <i class="fas fa-circle-exclamation text-rose-600 text-sm shrink-0 mt-0.5"></i>
-                            <div class="space-y-1 leading-snug flex-1">
+                            <div class="space-y-2 leading-snug flex-1">
                                 <div class="font-bold">{{ loginError }}</div>
-                                <div v-if="loginError.includes('not found') || loginError.includes('invite') || loginError.includes('Not Registered')" class="text-[11px] text-rose-600 font-normal mt-0.5">
-                                    If you are a new officer, ask your branch Sales Manager to invite your Google account.
+                                <div v-if="loginError.includes('not found') || loginError.includes('invite') || loginError.includes('Not Registered')" class="space-y-2">
+                                    <p class="text-[11px] text-rose-700 font-normal">
+                                        Relationship Officer (RO)? Ask your Sales Manager to add your Gmail first. Setting up a new branch, area, or showroom desk?
+                                    </p>
+                                    <button type="button" @click="showRegisterMode = true; registerStep = 1; clearPrelinkedGoogle(); registerConfirmed = false; loginError = ''; registerError = ''"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold transition cursor-pointer">
+                                        <span>Register Workspace</span>
+                                        <i class="fas fa-arrow-right text-[10px]"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Primary Sign In Action -->
                         <div class="space-y-2.5 pt-1">
-                            <button type="button" @click="login" :disabled="isLoggingIn" class="w-full h-12 px-5 bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-[#4F46E5] text-slate-800 hover:text-slate-900 font-bold rounded-2xl shadow-xs hover:shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 text-xs sm:text-sm cursor-pointer disabled:opacity-75 group">
+                            <button type="button" @click="login" :disabled="isLoggingIn" class="w-full h-12 px-5 bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-slate-900 text-slate-800 hover:text-slate-900 font-bold rounded-2xl shadow-xs hover:shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 text-xs sm:text-sm cursor-pointer disabled:opacity-75 group">
                                 <template v-if="loginStage === 'verifying'">
                                     <svg class="animate-spin h-4 w-4 text-[#4F46E5]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -649,6 +656,9 @@
                                     <div class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0"></div>
                                     <span class="text-emerald-700 font-bold">Select account in Google window...</span>
                                 </template>
+                                <template v-else-if="loginStage === 'redirecting'">
+                                    <span class="text-slate-700 font-bold">Redirecting to Google...</span>
+                                </template>
                                 <template v-else>
                                     <svg class="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" viewBox="0 0 24 24">
                                         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -656,34 +666,27 @@
                                         <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
                                         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
                                     </svg>
-                                    <span>Continue with Google Workspace</span>
+                                    <span>Continue with Google</span>
                                 </template>
                             </button>
+
+                            <p class="text-[11px] text-slate-400 text-center">
+                                Use the Google / Gmail account linked to your team.
+                            </p>
 
                             <!-- Direct Redirect Option for Popup Blockers -->
                             <div class="text-center">
                                 <button type="button" @click="loginRedirect" :disabled="isLoggingIn" class="text-[11px] text-slate-400 hover:text-slate-700 font-semibold transition cursor-pointer underline decoration-slate-200 py-0.5">
-                                    <span v-if="loginStage === 'redirecting'">Redirecting to Google SSO...</span>
-                                    <span v-else>Browser blocking popups? Click for Direct Sign-In →</span>
+                                    <span v-if="loginStage === 'redirecting'">Redirecting to Google...</span>
+                                    <span v-else>Popup blocked? Use Direct Sign-In →</span>
                                 </button>
-                            </div>
-
-                            <!-- Institutional Trust Bar (Bank Security & Authority) -->
-                            <div class="pt-2 flex flex-col items-center gap-1 text-[10px] text-slate-400">
-                                <div class="flex items-center gap-1.5 font-semibold text-slate-500">
-                                    <i class="fas fa-shield-halved text-emerald-600"></i>
-                                    <span>Bank-Grade 256-Bit SSL • Multi-Lender OS</span>
-                                </div>
-                                <div class="text-[9px] text-slate-400 font-medium tracking-wider uppercase">
-                                    Axis Bank • HDFC • ICICI • PSBs & NBFCs
-                                </div>
                             </div>
                         </div>
 
                         <!-- Callout for New Workspace Setup -->
                         <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs animate-fade-in">
-                            <span class="text-slate-500">Setting up a branch or area?</span>
-                            <button type="button" @click="showRegisterMode = true; registerStep = 1; registerConfirmed = false; loginError = ''; registerError = ''" class="font-bold text-[#4F46E5] hover:text-[#4338CA] transition cursor-pointer">
+                            <span class="text-slate-500">New branch, area, or showroom?</span>
+                            <button type="button" @click="showRegisterMode = true; registerStep = 1; clearPrelinkedGoogle(); registerConfirmed = false; loginError = ''; registerError = ''" class="font-bold text-[#4F46E5] hover:text-[#4338CA] transition cursor-pointer">
                                 Register Workspace →
                             </button>
                         </div>
@@ -709,8 +712,18 @@
                                     Who is registering?
                                 </h2>
                                 <p class="text-xs text-slate-500">
-                                    Select your leadership role to configure the correct workspace:
+                                    Select your role to set up your workspace:
                                 </p>
+                            </div>
+
+                            <!-- Clear RO Guidance Callout (Prevents accidental SM signups) -->
+                            <div class="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between gap-2 text-[11px]">
+                                <span class="text-slate-600">
+                                    <strong class="text-slate-800">Relationship Officer (RO)?</strong> Your SM adds your Gmail—no setup needed.
+                                </span>
+                                <button type="button" @click="showRegisterMode = false; registerStep = 1; clearPrelinkedGoogle(); registerConfirmed = false; loginError = ''; registerError = ''" class="font-bold text-[#4F46E5] hover:underline shrink-0 cursor-pointer">
+                                    Sign In →
+                                </button>
                             </div>
 
                             <!-- 3 Clean Role Options -->
@@ -790,23 +803,15 @@
                         <!-- STEP 2: WORKSPACE SETUP DETAILS (INSET CARD)   -->
                         <!-- ============================================== -->
                         <form v-else-if="registerStep === 2" @submit.prevent="registerSM" class="space-y-3.5 animate-fade-in">
-                            <!-- Single Clean Header Bar with Role Pill -->
+                            <!-- Clean 2-Item Header Bar -->
                             <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                                <button type="button" @click="registerStep = 1; registerError = ''" class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 font-semibold cursor-pointer transition">
+                                <button type="button" @click="registerStep = 1; clearPrelinkedGoogle(); registerError = ''" class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 font-semibold cursor-pointer transition">
                                     <i class="fas fa-arrow-left text-[10px]"></i>
                                     <span>Change Role</span>
                                 </button>
                                 <div class="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 border border-indigo-100 rounded-full text-xs font-bold text-[#4F46E5]">
                                     <i :class="registerForm.role === 'sm' ? 'fas fa-building' : (registerForm.role === 'asm' ? 'fas fa-network-wired' : (registerForm.role === 'zsm' ? 'fas fa-globe' : 'fas fa-car-side'))" class="text-[10px]"></i>
                                     <span>{{ registerForm.role === 'sm' ? 'Sales Manager (SM)' : (registerForm.role === 'asm' ? 'Area Manager (ASM)' : (registerForm.role === 'zsm' ? 'Zonal Manager (ZSM)' : 'Dealership DSE')) }}</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" @click="showRegisterMode = false; registerStep = 1; loginPortalMode = (registerForm.role === 'dse' ? 'dealer' : 'bank'); registerConfirmed = false; loginError = ''; registerError = ''" class="text-xs text-[#4F46E5] hover:underline font-bold cursor-pointer">
-                                        Sign In
-                                    </button>
-                                    <button type="button" @click="showRegisterMode = false; registerStep = 1; registerConfirmed = false; loginError = ''; registerError = ''" class="text-xs text-slate-400 hover:text-slate-700 font-medium cursor-pointer">
-                                        Cancel
-                                    </button>
                                 </div>
                             </div>
 
@@ -816,9 +821,24 @@
                                     {{ registerForm.role === 'dse' ? 'Showroom Partner Setup' : (registerForm.role === 'sm' ? 'Branch Hub Details' : (registerForm.role === 'asm' ? 'Area Desk Details' : 'Zonal Desk Details')) }}
                                 </h3>
                                 <p class="text-xs text-slate-500">
-                                    {{ registerForm.role === 'dse' ? 'Connect your car showroom to the multi-lender credit desk.' : 'All official fields are mandatory to provision your workspace.' }}
+                                    Link your Google account first to auto-fill your name & check eligibility.
                                 </p>
                             </div>
+
+                            <!-- 1-Tap Pre-Link Google Pill -->
+                            <div v-if="prelinkedGoogleUser" class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i class="fas fa-circle-check text-emerald-600 shrink-0"></i>
+                                    <span class="font-bold text-emerald-900 truncate">{{ prelinkedGoogleUser.email }}</span>
+                                </div>
+                                <button type="button" @click="clearPrelinkedGoogle" class="text-[11px] font-semibold text-emerald-700 hover:underline shrink-0 cursor-pointer">Change</button>
+                            </div>
+                            <button v-else type="button" @click="prelinkGoogleForRegister" :disabled="isPrelinkingGoogle"
+                                class="w-full py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60">
+                                <i v-if="isPrelinkingGoogle" class="fas fa-spinner fa-spin text-slate-500"></i>
+                                <i v-else class="fab fa-google text-slate-600"></i>
+                                <span>{{ isPrelinkingGoogle ? 'Connecting Google...' : 'Connect Google Account First (Recommended)' }}</span>
+                            </button>
 
                             <!-- Registration Error Alert -->
                             <div v-if="registerError" class="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium rounded-xl flex items-start gap-2">
@@ -874,16 +894,16 @@
                                         </div>
                                     </div>
 
-                                    <!-- Field D4: Official Staff / Employee ID -->
+                                    <!-- Field D4: Official Staff / Employee ID (Optional) -->
                                     <div class="p-3 flex items-center gap-3 hover:bg-slate-50/50 transition">
                                         <div class="w-8 h-8 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center text-xs shrink-0">
                                             <i class="fas fa-id-badge"></i>
                                         </div>
                                         <div class="flex-1 min-w-0">
                                             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                                Official Staff / Employee ID <span class="text-rose-500">*</span>
+                                                Staff / Employee ID <span class="text-slate-300 font-medium normal-case">(Optional)</span>
                                             </div>
-                                            <input v-model="registerForm.employeeCode" type="text" required placeholder="e.g. DSE-4029 / EMP881" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none uppercase placeholder-slate-300">
+                                            <input v-model="registerForm.employeeCode" type="text" placeholder="e.g. DSE-4029 / EMP881" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none uppercase placeholder-slate-300">
                                         </div>
                                     </div>
 
@@ -909,7 +929,7 @@
                                             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                                                 Mobile / WhatsApp (10 Digits) <span class="text-rose-500">*</span>
                                             </div>
-                                            <input v-model="registerForm.phone" type="tel" required placeholder="e.g. 9876543210" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none placeholder-slate-300">
+                                            <input v-model="registerForm.phone" type="tel" inputmode="numeric" maxlength="10" required placeholder="e.g. 9876543210" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none placeholder-slate-300">
                                         </div>
                                     </div>
                                 </template>
@@ -982,16 +1002,16 @@
                                     </div>
                                 </div>
 
-                                <!-- Field 4: Official Employee ID / Staff Code -->
+                                <!-- Field 4: Official Employee ID / Staff Code (Optional) -->
                                 <div class="p-3 flex items-center gap-3 hover:bg-slate-50/50 transition">
                                     <div class="w-8 h-8 rounded-xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center text-xs shrink-0">
                                         <i class="fas fa-id-badge"></i>
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                            Official Employee ID / Staff Code <span class="text-rose-500">*</span>
+                                            Employee ID / Staff Code <span class="text-slate-300 font-medium normal-case">(Optional)</span>
                                         </div>
-                                        <input v-model="registerForm.employeeCode" type="text" required placeholder="e.g. EMP104829 / AXIS9823" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none uppercase placeholder-slate-300">
+                                        <input v-model="registerForm.employeeCode" type="text" placeholder="e.g. EMP104829 / AXIS9823" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none uppercase placeholder-slate-300">
                                     </div>
                                 </div>
 
@@ -1017,7 +1037,7 @@
                                         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                                             Mobile / WhatsApp (10 Digits) <span class="text-rose-500">*</span>
                                         </div>
-                                        <input v-model="registerForm.phone" type="tel" required placeholder="e.g. 9652846491" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none placeholder-slate-300">
+                                        <input v-model="registerForm.phone" type="tel" inputmode="numeric" maxlength="10" required placeholder="e.g. 9652846491" class="w-full bg-transparent text-xs font-bold text-slate-800 outline-none placeholder-slate-300">
                                     </div>
                                 </div>
                                 </template>
@@ -1046,8 +1066,8 @@
                                     <span>Select Google Account to Link...</span>
                                 </template>
                                 <template v-else>
-                                    <i :class="registerForm.role === 'dse' ? 'fas fa-car-side' : 'fas fa-shield-check'" class="text-indigo-200"></i>
-                                    <span>{{ registerForm.role === 'dse' ? 'Register & Link DSE Account' : 'Register & Link with Google Workspace' }}</span>
+                                    <i :class="registerForm.role === 'dse' ? 'fas fa-car-side' : 'fas fa-check-circle'" class="text-indigo-200"></i>
+                                    <span>{{ prelinkedGoogleUser ? (registerForm.role === 'dse' ? 'Complete DSE Setup' : 'Create Workspace') : (registerForm.role === 'dse' ? 'Register & Connect Google' : 'Create Workspace with Google') }}</span>
                                     <i class="fas fa-arrow-right text-[11px] text-indigo-200"></i>
                                 </template>
                             </button>
