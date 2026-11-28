@@ -121,7 +121,7 @@ export function useAuth({
     const isZSM = computed(() => currentUser.value?.role === 'zsm');
     const isASM = computed(() => currentUser.value?.role === 'asm');
     const isSM = computed(() => currentUser.value?.role === 'sm' || currentUser.value?.role === 'admin');
-    const isRO = computed(() => currentUser.value?.role === 'ro' || !currentUser.value?.role);
+    const isRO = computed(() => Boolean(currentUser.value) && (currentUser.value.role === 'ro' || !currentUser.value.role));
     const isDSE = computed(() => currentUser.value?.role === 'dse');
     const isDealerAdmin = computed(() => (currentUser.value?.role || '').toLowerCase() === 'dealer_admin');
 

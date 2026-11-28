@@ -1182,9 +1182,11 @@ const app = createApp({
             });
 
             try {
-                systemAnnouncement.value = await db.getAnnouncement();
-                adminAnnouncementInput.value = systemAnnouncement.value;
-            } catch(e) { console.error(e); }
+                if (db.auth?.currentUser) {
+                    systemAnnouncement.value = await db.getAnnouncement();
+                    adminAnnouncementInput.value = systemAnnouncement.value;
+                }
+            } catch(e) { console.warn("Announcement fetch skipped:", e); }
 
             try {
                 const redirectUser = await db.checkRedirectResult();
@@ -1208,6 +1210,12 @@ const app = createApp({
                         if (firebaseUser && firebaseUser.email) {
                             const email = firebaseUser.email.toLowerCase().trim();
                             try {
+                                if (!systemAnnouncement.value) {
+                                    db.getAnnouncement().then(a => {
+                                        systemAnnouncement.value = a;
+                                        adminAnnouncementInput.value = a;
+                                    }).catch(() => {});
+                                }
                                 const fresh = await db.getUserByEmail(email);
                                 if (fresh) {
                                     if (fresh.status === 'suspended' || fresh.status === 'resigned' || fresh.status === 'inactive') {
